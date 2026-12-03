@@ -1,0 +1,46 @@
+# Minimal CI gate. Copy to .github/workflows/verify.yml and adapt the
+# setup/test steps to your stack. Keep it offline: no secrets, no network
+# calls to live services, no live config. Real API behaviour is covered by
+# fixtures saved from real responses (see docs/05-journalism-verification.md).
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # --- Python example. For Node, swap in actions/setup-node + npm ci + npm test.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        run: |
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Run tests
+        run: python -m unittest discover tests -v
+
+      # --- Journalism projects: fail the build if the claim ledger is invalid.
+      # Delete this step if the project doesn't publish claims.
+      - name: Validate claim ledger
+        if: hashFiles('reporting/claim-ledger.csv') != ''
+        run: |
+          python3 scripts/validate_claim_ledger.py \
+            reporting/claim-ledger.csv --sources reporting/source-ledger.csv

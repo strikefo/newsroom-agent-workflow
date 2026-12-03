@@ -1,0 +1,2 @@
+claim_id,evidence_id,claim_text,claim_type,publication_status,source_id,source_locator,source_excerpt_or_value,transformation,reviewer,reviewed_at,review_status,notes
+C-001,E-001,"Replace with one atomic factual claim",direct,draft,S-001,"report.pdf p. 1, paragraph 1","Exact quoted text or reported value","direct transcription",,,pending,

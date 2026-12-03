@@ -1,0 +1,12 @@
+{
+  "model": "opusplan",
+  "effortLevel": "medium",
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": { "source": "github", "repo": "anthropics/claude-plugins-official" }
+    },
+    "claude-skills-journalism": {
+      "source": { "source": "github", "repo": "jamditis/claude-skills-journalism" }
+    }
+  }
+}

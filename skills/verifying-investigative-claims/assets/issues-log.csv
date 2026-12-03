@@ -1,0 +1,2 @@
+issue_id,related_claim_ids,related_source_ids,issue_type,description,status,owner,opened_at,resolved_at,resolution,reviewer
+I-001,C-001,S-001,missing-evidence,"Replace with the unresolved question or conflict",open,,2026-01-01T00:00:00Z,,,

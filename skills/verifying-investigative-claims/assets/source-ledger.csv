@@ -1,0 +1,2 @@
+source_id,title,source_type,publisher_or_custodian,original_location,retrieved_at,sha256,stored_copy,parent_source_id,derivation,source_status,notes
+S-001,"Replace with source title",pdf,"Source custodian",https://example.org/source.pdf,2026-01-01T00:00:00Z,0000000000000000000000000000000000000000000000000000000000000000,sources/source.pdf,,,provisional,

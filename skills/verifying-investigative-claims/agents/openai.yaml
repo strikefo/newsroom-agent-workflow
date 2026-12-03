@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verifying Investigative Claims"
+  short_description: "Build source-verifiable reporting and data work"
+  default_prompt: "Use $verifying-investigative-claims to audit every factual claim and produce a human-reviewable evidence ledger."

@@ -1,0 +1,27 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validator tests
+        run: python skills/verifying-investigative-claims/scripts/test_validate_claim_ledger.py -v
+      - name: Example ledger validates
+        run: |
+          python skills/verifying-investigative-claims/scripts/validate_claim_ledger.py \
+            examples/claim-ledger.csv --sources examples/source-ledger.csv

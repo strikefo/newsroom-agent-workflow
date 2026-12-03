@@ -1,0 +1,7 @@
+# Install as ~/.codex/review.config.toml. Use with: codex -p review review ...
+# Code-review profile, layered over config.toml by `codex -p review ...`.
+# Used by Claude Code's Codex review loop: full ultra/priority reviews of a
+# ~300-line diff cost 1.4M-1.9M tokens; high effort on the default tier
+# with delta-only (--commit) re-reviews cost ~325k and still found real bugs.
+model_reasoning_effort = "high"
+service_tier = "default"
