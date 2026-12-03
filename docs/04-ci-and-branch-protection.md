@@ -77,6 +77,20 @@ If a required check is stuck, stop and look at why. If your repo uses a merge qu
 2. Verify the live result with a read-only check: load the page, hit the endpoint, compare a number against the source.
 3. Update stale docs in a separate docs-only PR.
 
+## Reverting a bad change
+
+Every change lands as one PR, so undoing one is another PR:
+
+```bash
+gh pr revert <number>
+```
+
+This opens a PR that undoes the merge commit (or use **Revert** on the merged PR's page). Let `verify` pass and merge it like any other PR, with no admin bypass, even in a hurry. A clean, unedited revert of already-reviewed code doesn't need a Codex review; if it has conflicts or you change it, it's a new change and goes through the normal loop.
+
+- **Site broken right now?** Roll back on the hosting platform first (Cloudflare, Netlify and Vercel all keep previous deploys), then merge the revert so the code matches what's live. Put the rollback command in each project's `AGENTS.md` before you need it.
+- **Things git can't undo:** a database migration that already ran (write its rollback step before merging; that's why migrations are high-risk), emails and posts already sent (send a correction), and wrong facts readers already saw (revert the ledger change, and treat it as an editorial correction).
+- **Afterwards:** fix it on a new branch with a test that would have caught it, through the normal loop.
+
 ## If you use the desktop app
 
 The Claude desktop app can watch a PR for you. When you turn on Auto-fix for a PR, Claude is woken on CI failures, merge conflicts and review comments, and may push fixes to the branch. It's opt-in per PR, and your branch protection still decides what can merge. For this workflow, leave GitHub auto-merge and the app's "merge when ready" option off: a pushed fix would otherwise merge before Codex has re-reviewed it. Re-review any commit a watch pushes, then merge with the reviewed SHA yourself.

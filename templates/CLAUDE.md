@@ -28,6 +28,15 @@ When the user asks for a feature, fix or other code change, run this loop end to
 
 Report the review rounds in the PR description and the final message.
 
+# Reverting
+
+When a merged change goes wrong:
+
+- **Code:** revert the PR through a PR: `gh pr revert <number>` (or GitHub's Revert button), let the required checks pass, then merge it with `--match-head-commit`. A clean, unedited revert of an already-reviewed merge needs no Codex review; a revert with conflicts or edits is a new change and gets the normal loop. Never use `--admin` or disable protection to get a revert in.
+- **Deploy:** if production is broken now, roll back on the hosting platform first (the project's AGENTS.md should name the command), then merge the revert so the code matches what's live. Tell the user before rolling back.
+- **Can't be undone by git:** database migrations (run the migration's written rollback step), sent emails/posts (send a correction), and published facts (revert the ledger change and flag it to the editor as a correction). Ask the user before any of these.
+- **After:** fix forward on a new branch with a test that would have caught it, through the normal loop.
+
 # Codex Code Review
 
 Claude is the main coding agent; Codex is the second-opinion reviewer. In any git repository:
