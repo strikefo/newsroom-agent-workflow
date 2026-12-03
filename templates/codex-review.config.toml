@@ -8,4 +8,8 @@ model_reasoning_effort = "high"
 # It does not limit connected tools (MCP servers, plugins) that can write
 # elsewhere; turn those off for reviews if any of yours can.
 sandbox_mode = "read-only"
+# Never ask to escalate out of the sandbox. Without this, an "on-request"
+# approval policy (especially with an automatic approvals reviewer) can
+# approve a write and defeat the read-only sandbox.
+approval_policy = "never"
 service_tier = "default"

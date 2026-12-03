@@ -9,7 +9,7 @@ The whole workflow lives in `~/.claude/CLAUDE.md`, so you don't have to ask for 
    ```bash
    codex -p review review --base main < /dev/null
    ```
-   `< /dev/null` stops Codex waiting for input. The review profile makes the commands Codex runs read-only, so it can't edit your files. (Connected tools such as MCP servers aren't covered; turn off any that can write for reviews.) `--uncommitted` exists for early feedback on unfinished work, but it has no SHA, so it can't be the review a merge relies on.
+   `< /dev/null` stops Codex waiting for input. The review profile makes the commands Codex runs read-only and turns off requests to escalate out of that sandbox (`approval_policy = "never"`), so it can't edit your files. Without the second setting, a base config that auto-approves requests can let a write through; we tested this. (Connected tools such as MCP servers aren't covered; turn off any that can write for reviews.) `--uncommitted` exists for early feedback on unfinished work, but it has no SHA, so it can't be the review a merge relies on.
 3. **Fix or decline.** Claude reads every finding. Real ones get fixed and the tests re-run. Ones it disagrees with are declined *with a reason*, written down. It never silently ignores a finding and never applies one it thinks is wrong just because Codex said so.
 4. **Re-review.** If the only change since the last review is one fix commit, Codex reviews just that commit (a *delta review*):
    ```bash
