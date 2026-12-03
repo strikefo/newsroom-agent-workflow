@@ -403,6 +403,9 @@ class LedgerValidatorTests(unittest.TestCase):
         result = self.run_raw(claims, "\n".join(lines) + "\n")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout.count("parent_source_id cycle"), 1, result.stdout)
+        error = json.loads(result.stdout)["errors"][0]
+        self.assertIn(error["source_id"], {"S-002", "S-003"})
+        self.assertEqual(error["row"], {"S-002": 3, "S-003": 4}[error["source_id"]])
 
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read mode-000 files")
     def test_check_files_reports_unreadable_copy(self):

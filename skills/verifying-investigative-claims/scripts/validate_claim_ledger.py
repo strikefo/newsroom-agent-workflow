@@ -159,6 +159,7 @@ def validate_sources(
     for source_id, row in sources.items():
         parent = row.get("parent_source_id", "")
         problem = ""
+        cycle: list[str] = []
         if parent and parent not in sources:
             problem = f"unknown parent_source_id {parent!r}"
         elif parent:
@@ -177,8 +178,10 @@ def validate_sources(
                 current = sources.get(current, {}).get("parent_source_id", "")
             checked.update(on_path)
         if problem:
+            # For a cycle, point at a source that's actually in the loop.
+            culprit = cycle[0] if problem.startswith("parent_source_id cycle") else source_id
             errors.append({
-                "ledger": "sources", "row": int(row["_line"]), "source_id": source_id,
+                "ledger": "sources", "row": int(sources[culprit]["_line"]), "source_id": culprit,
                 "missing": [], "problems": [problem],
             })
     return sources, errors
