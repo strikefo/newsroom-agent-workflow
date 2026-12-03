@@ -21,7 +21,7 @@ The whole workflow lives in `~/.claude/CLAUDE.md`, so you don't have to ask for 
 
 ## Worked example: from branch to merge
 
-What Claude runs (you can run it by hand too). Replace `main` if your repo's default branch is different.
+What Claude runs (you can run it by hand too). Replace `main` if your repo's default branch is different. Claude writes the PR body into the temporary file itself; the editor line is for when you're doing it by hand.
 
 ```bash
 git status --short                        # start clean: should print nothing
@@ -37,7 +37,7 @@ codex -p review review --base main < /dev/null
 # ...fix findings, commit, re-review as above; note the final SHA...
 git push -u origin add-last-verified
 body=$(mktemp) && cp .github/pull_request_template.md "$body"
-${EDITOR:-nano} "$body"                   # fill in review rounds, reviewed SHA, tests; remove placeholders
+${EDITOR:-nano} "$body"                   # by hand: fill in review rounds, reviewed SHA, tests
 cat "$body"                               # read it before it goes public
 gh pr create --title "Show last-verified date" --body-file "$body"
 gh pr checks <number> --required --watch  # waits for the required "verify" check

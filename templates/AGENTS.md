@@ -32,7 +32,7 @@ Read `README.md` and `docs/<ENGINEERING or DEVELOPER-GUIDE>.md` first.
 
 ## High-risk changes (ask before merging)
 
-Prepare these with tests and a Codex review, then wait for a human to approve the merge. This list is the rule for any agent working here, so it's written out in full:
+Prepare these with tests and a Codex review, then wait for a human to approve the merge. Exception: a pure data correction (ledger rows or a corrected figure, no code) skips the Codex review, but still needs the validator, a named editor's approval and the editor-approved SHA in the PR. Delete this exception if your newsroom wants Codex on every ledger change. This list is the rule for any agent working here, so it's written out in full:
 
 - Auth and permissions, payments, paywalls and subscriptions, secrets
 - CI workflows and branch protection, database migrations, infrastructure and DNS

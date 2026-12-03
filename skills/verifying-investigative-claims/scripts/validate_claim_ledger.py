@@ -35,6 +35,7 @@ SOURCE_STATUSES = {"verified-copy", "provisional", "missing", "superseded"}
 SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 ISO_OFFSET = re.compile(r"(Z|[+-]([01]\d|2[0-3])(:?[0-5]\d)?)$")
 HOUR_OFFSET = re.compile(r"([+-]\d\d)$")
+COMPACT_OFFSET = re.compile(r"([+-]\d\d)(\d\d)$")
 # Evidence fields a blocked row may leave empty, provided `notes` says why.
 BLOCKED_MAY_OMIT = {"source_locator", "source_excerpt_or_value", "transformation"}
 
@@ -49,7 +50,9 @@ def is_iso8601(value: str) -> bool:
             return False
     normalized = value.replace("Z", "+00:00")
     if "T" in normalized:
-        normalized = HOUR_OFFSET.sub(r"\1:00", normalized)  # +01 -> +01:00 for older Pythons
+        # Older Pythons only accept +HH:MM: turn +01 and +0130 into that form.
+        normalized = COMPACT_OFFSET.sub(r"\1:\2", normalized)
+        normalized = HOUR_OFFSET.sub(r"\1:00", normalized)
     try:
         datetime.fromisoformat(normalized)
     except ValueError:
@@ -151,7 +154,8 @@ def validate_sources(
         if source_id and source_id not in sources:
             sources[source_id] = row
 
-    checked: set[str] = set()  # sources whose ancestry is known to end at an original
+    checked: set[str] = set()  # sources whose ancestry has already been walked
+    reported_cycles: set[frozenset[str]] = set()
     for source_id, row in sources.items():
         parent = row.get("parent_source_id", "")
         problem = ""
@@ -163,13 +167,15 @@ def validate_sources(
             current = parent
             while current and current not in checked:
                 if current in on_path:
-                    problem = "parent_source_id cycle: " + " -> ".join([*chain, current])
+                    cycle = chain[chain.index(current):]
+                    if frozenset(cycle) not in reported_cycles:
+                        reported_cycles.add(frozenset(cycle))
+                        problem = "parent_source_id cycle: " + " -> ".join([*cycle, current])
                     break
                 chain.append(current)
                 on_path.add(current)
                 current = sources.get(current, {}).get("parent_source_id", "")
-            if not problem:
-                checked.update(on_path)
+            checked.update(on_path)
         if problem:
             errors.append({
                 "ledger": "sources", "row": int(row["_line"]), "source_id": source_id,

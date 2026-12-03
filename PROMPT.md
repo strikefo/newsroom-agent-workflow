@@ -89,9 +89,10 @@ keep every existing project rule.
    that publishes claims, copy the ledger CSVs into reporting/ and the
    validator into scripts/ so CI can run it. Remove the placeholder rows
    and leave the headers. Don't ask me to paste real claims or sources
-   into this chat: tell me the ledger step will fail until a first claim
-   that's cleared to be shared with Claude, Codex and this repository is
-   entered. For a project that doesn't publish
+   into this chat: tell me the ledger step will fail until I enter, myself,
+   a first claim and its matching source row (both cleared to be shared
+   with Claude, Codex and this repository) and the validator passes
+   locally. For a project that doesn't publish
    claims, delete the ledger step. Check no existing workflow already has a job named "verify".
    Add .github/pull_request_template.md from the template.
 
@@ -106,7 +107,8 @@ keep every existing project rule.
    has run once, to make main require both a pull request and the
    `verify` check. If main already has protection or rulesets, show me
    what's there, add only whichever of those two is missing, and keep
-   everything else. Wait for my approval: branch protection is
+   everything else. Tell me if my account, or admins in general, can
+   bypass those rules, and ask before changing that. Wait for my approval: branch protection is
    high-risk.
 ```
 

@@ -17,6 +17,9 @@
 Reviewed head SHA: `<sha>`  <!-- merge with: gh pr merge --match-head-commit <sha>; this refuses the merge if the PR head moved after review -->
 Merge commit (fill in after merge): `<sha>`
 
+<!-- Pure data correction with no code? Replace the review table with: -->
+<!-- Editor-approved SHA: `<sha>` approved by <name> at <time> -->
+
 | Round | Scope | Findings | Disposition |
 | --- | --- | --- | --- |
 | 1 | `--base main` | | |

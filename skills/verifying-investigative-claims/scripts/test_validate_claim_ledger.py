@@ -5,6 +5,7 @@ import csv
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -96,7 +97,7 @@ class LedgerValidatorTests(unittest.TestCase):
                 )
             return subprocess.run(
                 [
-                    "python3",
+                    sys.executable,
                     str(SCRIPT),
                     str(ledger),
                     "--sources",
@@ -276,7 +277,7 @@ class LedgerValidatorTests(unittest.TestCase):
             claims.write_text(claims_text, encoding="utf-8")
             sources.write_text(sources_text, encoding="utf-8")
             return subprocess.run(
-                ["python3", str(SCRIPT), str(claims), "--sources", str(sources), "--json", *extra],
+                [sys.executable, str(SCRIPT), str(claims), "--sources", str(sources), "--json", *extra],
                 check=False, capture_output=True, text=True,
             )
 
@@ -320,7 +321,7 @@ class LedgerValidatorTests(unittest.TestCase):
             claims.write_bytes(b"claim_id\n\xff\xfe\n")
             sources.write_text(",".join(SOURCE_FIELDS) + "\n", encoding="utf-8")
             result = subprocess.run(
-                ["python3", str(SCRIPT), str(claims), "--sources", str(sources), "--json"],
+                [sys.executable, str(SCRIPT), str(claims), "--sources", str(sources), "--json"],
                 check=False, capture_output=True, text=True,
             )
         self.assertEqual(result.returncode, 1)
@@ -353,7 +354,8 @@ class LedgerValidatorTests(unittest.TestCase):
         result = self.run_validator([self.approved_row(reviewed_at="2026-12-02T15:00:00+01:99")])
         self.assertEqual(result.returncode, 1)
         self.assertIn("reviewed_at must be an ISO-8601", result.stdout)
-        for good in ("2026-12-02T15:00:00-05:00", "2026-12-02T15:00:00+01", "2026-12-02T15:00:00Z"):
+        for good in ("2026-12-02T15:00:00-05:00", "2026-12-02T15:00:00+01",
+                     "2026-12-02T15:00:00+0130", "2026-12-02T15:00:00Z"):
             result = self.run_validator([self.approved_row(reviewed_at=good)])
             self.assertEqual(result.returncode, 0, good + result.stdout)
 
@@ -387,6 +389,21 @@ class LedgerValidatorTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("S-001 -> S-002 -> S-001", result.stdout)
 
+    def test_reports_each_cycle_once(self):
+        fields = SOURCE_FIELDS + ["parent_source_id"]
+        claims = ",".join(FIELDS) + "\n" + ",".join(
+            f'"{v}"' for v in self.approved_row().values()
+        ) + "\n"
+        # S-001 -> S-002 -> S-003 -> S-002 (a chain entering a cycle), plus S-004 -> S-003
+        links = {"S-001": "S-002", "S-002": "S-003", "S-003": "S-002", "S-004": "S-003"}
+        lines = [",".join(fields)] + [
+            ",".join([*self.source_row(source_id=sid).values(), parent])
+            for sid, parent in links.items()
+        ]
+        result = self.run_raw(claims, "\n".join(lines) + "\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.count("parent_source_id cycle"), 1, result.stdout)
+
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read mode-000 files")
     def test_check_files_reports_unreadable_copy(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -410,7 +427,7 @@ class LedgerValidatorTests(unittest.TestCase):
                 writer.writeheader()
                 writer.writerow(self.source_row(stored_copy="sources/b.pdf"))
             result = subprocess.run(
-                ["python3", str(SCRIPT), str(claims), "--sources", str(sources),
+                [sys.executable, str(SCRIPT), str(claims), "--sources", str(sources),
                  "--check-files", "--json"],
                 check=False, capture_output=True, text=True,
             )
@@ -438,14 +455,14 @@ class LedgerValidatorTests(unittest.TestCase):
                     writer.writeheader()
                     writer.writerow(self.source_row(sha256=sha))
                 result = subprocess.run(
-                    ["python3", str(SCRIPT), str(claims), "--sources", str(sources),
+                    [sys.executable, str(SCRIPT), str(claims), "--sources", str(sources),
                      "--check-files", "--json"],
                     check=False, capture_output=True, text=True,
                 )
                 self.assertEqual(result.returncode == 0, expect_ok, result.stdout)
             (base / "sources" / "a.pdf").unlink()
             result = subprocess.run(
-                ["python3", str(SCRIPT), str(claims), "--sources", str(sources),
+                [sys.executable, str(SCRIPT), str(claims), "--sources", str(sources),
                  "--check-files", "--json"],
                 check=False, capture_output=True, text=True,
             )
