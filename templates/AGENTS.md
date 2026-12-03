@@ -58,4 +58,6 @@ Keep this current; it's how the next session knows what is real.
 - Run locally / demo mode: `<command>`
 - Validate claims: `<command>`
 - Deploy: `<command or runbook link>`
+- Roll back the deploy: `<platform rollback command, e.g. the host's 'roll back to previous deployment'>`
+- Revert a merged change: `gh pr revert <number>`, then merge the revert PR once `verify` passes
 - Release: `main` is protected. Changes go through a PR and must pass the required `verify` check (the `verify` job in the `Verify` workflow) before merging. Merge with `gh pr merge --match-head-commit <reviewed SHA>` using the repo's allowed merge method.
