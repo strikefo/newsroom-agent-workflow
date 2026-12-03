@@ -81,10 +81,6 @@ Your numbers will differ. The habits that keep them down: use the review profile
 
 If Codex can't run (not installed, signed out, out of quota, or hung for 10+ minutes), Claude says so plainly. It can keep working and open the PR, but it won't merge without your explicit go-ahead, and it must never claim a review that didn't happen.
 
-## Running it the other way round
-
-The roles can swap: if you prefer driving from Codex, put the same loop in `~/.codex/AGENTS.md` with Claude Code as the reviewer (`claude -p "Review git diff main...HEAD …"`). Give the reviewer only what it needs, and check what's in the diff before you send it.
-
 ## What the PR description looks like
 
 See [`templates/github/pull_request_template.md`](../templates/github/pull_request_template.md): what and why, risk, tests, a table of review rounds with what was fixed or declined, the reviewed SHA and merge commit, the verification status for journalism projects, and the live check.
