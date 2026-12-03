@@ -18,12 +18,12 @@ cd ~/newsroom-agent-workflow
 
 | Tool | Install | Sign in |
 | --- | --- | --- |
-| Claude Code | The Claude desktop app (Code tab), and/or the terminal CLI: `npm install -g @anthropic-ai/claude-code` | Desktop: your Claude account. Terminal: the first run of `claude` |
+| Claude Code | The Claude desktop app (Code tab), and/or the terminal CLI: Anthropic's native installer (see Anthropic's Claude Code setup docs) or `npm install -g @anthropic-ai/claude-code` (needs Node 22+) | Desktop: your Claude account. Terminal: the first run of `claude` |
 | Codex CLI | `npm install -g @openai/codex` | `codex login` (the guide assumes ChatGPT sign-in; an API key is billed per token) |
 | GitHub CLI | `brew install gh` on macOS, or see cli.github.com | `gh auth login` |
 | Python 3.9+ | Usually preinstalled on macOS and Linux | n/a |
 
-The npm installs need Node.js and npm. If you only use the desktop app you can skip the `claude` CLI, but you still need the Codex CLI, because Claude runs `codex` as a command to get its review.
+The npm installs need Node.js and npm (Node 22 or newer covers both CLIs). If you only use the desktop app you can skip the `claude` CLI, but you still need the Codex CLI, because Claude runs `codex` as a command to get its review.
 
 Check each tool on its own, so one missing tool doesn't hide the rest:
 

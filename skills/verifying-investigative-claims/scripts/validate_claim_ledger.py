@@ -33,23 +33,31 @@ PUBLICATION_STATUSES = {"draft", "publishable", "blocked", "withdrawn"}
 REVIEW_STATUSES = {"pending", "approved", "rejected", "needs-work"}
 SOURCE_STATUSES = {"verified-copy", "provisional", "missing", "superseded"}
 SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
+ISO_OFFSET = re.compile(r"(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)$")
 # Evidence fields a blocked row may leave empty, provided `notes` says why.
 BLOCKED_MAY_OMIT = {"source_locator", "source_excerpt_or_value", "transformation"}
 
 
 def is_iso8601(value: str) -> bool:
+    if "T" not in value:
+        if len(value) != 10:
+            return False
+    else:
+        time_part = value.split("T", 1)[1]
+        if ("+" in time_part or "-" in time_part or time_part.endswith("Z")) and not ISO_OFFSET.search(time_part):
+            return False
     try:
         datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return False
-    return "T" in value or len(value) == 10
+    return True
 
 
 def read_csv(path: Path, required_fields: set[str]) -> tuple[list[dict[str, str]], list[str]]:
     errors: list[str] = []
     try:
         with path.open(newline="", encoding="utf-8-sig") as handle:
-            reader = csv.reader(handle)
+            reader = csv.reader(handle, strict=True)
             header = next(reader, None)
             if header is None:
                 return [], [f"{path}: file is empty"]
@@ -61,7 +69,11 @@ def read_csv(path: Path, required_fields: set[str]) -> tuple[list[dict[str, str]
             if missing:
                 errors.append(f"{path}: missing columns: {', '.join(missing)}")
             rows = []
-            for number, cells in enumerate(reader, start=2):
+            while True:
+                number = reader.line_num + 1  # file line where this record starts
+                cells = next(reader, None)
+                if cells is None:
+                    break
                 if not any(cell.strip() for cell in cells):
                     continue
                 if len(cells) != len(header):
@@ -69,7 +81,9 @@ def read_csv(path: Path, required_fields: set[str]) -> tuple[list[dict[str, str]
                         f"{path}: row {number} has {len(cells)} cells, header has {len(header)}"
                     )
                     continue
-                rows.append({key: value.strip() for key, value in zip(header, cells) if key})
+                row = {key: value.strip() for key, value in zip(header, cells) if key}
+                row["_line"] = str(number)
+                rows.append(row)
             return rows, errors
     except UnicodeDecodeError as exc:
         return [], [f"{path}: not valid UTF-8 ({exc.reason} at byte {exc.start})"]
@@ -90,7 +104,8 @@ def validate_sources(
 ) -> tuple[dict[str, dict[str, str]], list[dict]]:
     sources: dict[str, dict[str, str]] = {}
     errors: list[dict] = []
-    for number, row in enumerate(rows, start=2):
+    for row in rows:
+        number = int(row.get("_line", 0))
         source_id = row.get("source_id", "")
         problems: list[str] = []
         required = [
@@ -114,24 +129,39 @@ def validate_sources(
             and row.get("stored_copy")
         ):
             stored = check_files_in / row["stored_copy"]
-            if not stored.is_file():
-                problems.append(f"stored_copy not found: {stored}")
-            elif SHA256.fullmatch(row.get("sha256", "")) and file_sha256(stored) != row["sha256"].lower():
-                problems.append("sha256 does not match the stored copy")
+            try:
+                if not stored.is_file():
+                    problems.append(f"stored_copy not found: {stored}")
+                elif SHA256.fullmatch(row.get("sha256", "")) and file_sha256(stored) != row["sha256"].lower():
+                    problems.append("sha256 does not match the stored copy")
+            except OSError as exc:
+                problems.append(f"stored_copy unreadable: {stored} ({exc.strerror or exc})")
         if missing or problems:
             errors.append({
                 "ledger": "sources", "row": number, "source_id": source_id,
                 "missing": missing, "problems": problems,
             })
         if source_id and source_id not in sources:
-            sources[source_id] = {**row, "_row": str(number)}
+            sources[source_id] = row
 
     for source_id, row in sources.items():
         parent = row.get("parent_source_id", "")
+        problem = ""
         if parent and parent not in sources:
+            problem = f"unknown parent_source_id {parent!r}"
+        elif parent:
+            chain = [source_id]
+            current = parent
+            while current:
+                if current in chain:
+                    problem = "parent_source_id cycle: " + " -> ".join([*chain, current])
+                    break
+                chain.append(current)
+                current = sources.get(current, {}).get("parent_source_id", "")
+        if problem:
             errors.append({
-                "ledger": "sources", "row": int(row["_row"]), "source_id": source_id,
-                "missing": [], "problems": [f"unknown parent_source_id {parent!r}"],
+                "ledger": "sources", "row": int(row["_line"]), "source_id": source_id,
+                "missing": [], "problems": [problem],
             })
     return sources, errors
 
@@ -143,7 +173,8 @@ def validate_claims(rows: list[dict[str, str]], sources: dict[str, dict[str, str
                  "missing": [], "problems": ["claim ledger has no rows"]}]
     evidence_ids: set[str] = set()
     claim_shapes: dict[str, tuple[str, str, str]] = {}
-    for number, row in enumerate(rows, start=2):
+    for row in rows:
+        number = int(row.get("_line", 0))
         claim_id = row.get("claim_id", "")
         evidence_id = row.get("evidence_id", "")
         problems: list[str] = []

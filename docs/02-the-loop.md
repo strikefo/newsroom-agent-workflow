@@ -9,7 +9,7 @@ The whole workflow lives in `~/.claude/CLAUDE.md`, so you don't have to ask for 
    ```bash
    codex -p review review --base main < /dev/null
    ```
-   `< /dev/null` stops Codex waiting for input. `--uncommitted` exists for early feedback on unfinished work, but it has no SHA, so it can't be the review a merge relies on.
+   `< /dev/null` stops Codex waiting for input. The review profile runs Codex read-only, so it can't change files. `--uncommitted` exists for early feedback on unfinished work, but it has no SHA, so it can't be the review a merge relies on.
 3. **Fix or decline.** Claude reads every finding. Real ones get fixed and the tests re-run. Ones it disagrees with are declined *with a reason*, written down. It never silently ignores a finding and never applies one it thinks is wrong just because Codex said so.
 4. **Re-review.** If the only change since the last review is one fix commit, Codex reviews just that commit (a *delta review*):
    ```bash
@@ -24,24 +24,30 @@ The whole workflow lives in `~/.claude/CLAUDE.md`, so you don't have to ask for 
 What Claude runs (you can run it by hand too). Replace `main` if your repo's default branch is different.
 
 ```bash
-git switch -c add-last-verified          # new branch
+git status --short                        # start clean: should print nothing
+git switch main && git pull               # start from the latest main
+git switch -c add-last-verified           # new branch
 # ...edit, test...
-git add -A && git commit -m "Show last-verified date"
-git status --short                        # should print nothing
+git add src/timeline.py tests/test_timeline.py   # stage the task's files by name
+git diff --cached                         # check exactly what will be committed
+git commit -m "Show last-verified date"
 git rev-parse HEAD                        # note this SHA, e.g. 4f2c9e1...
 codex -p review review --base main < /dev/null
 # ...fix findings, commit, re-review as above; note the final SHA...
 git push -u origin add-last-verified
-gh pr create --fill                       # prints the PR number/URL
+cp .github/pull_request_template.md /tmp/pr-body.md   # fill in: review rounds, reviewed SHA, tests
+gh pr create --title "Show last-verified date" --body-file /tmp/pr-body.md
 gh pr checks <number> --required --watch  # waits for the required "verify" check
 gh pr merge <number> --squash --match-head-commit <final-reviewed-sha>
 ```
+
+Stage files by name rather than with `git add -A`, so notes, source documents or other stray files in the folder don't end up in the commit, or in what's sent for review.
 
 `--match-head-commit` refuses the merge if the PR's latest commit isn't the SHA you give it, so nothing pushed after the review can slip in. It doesn't know anything about Codex: it only compares SHAs. With `--squash` GitHub creates a new commit on `main`; record that merge commit in the PR as well. Use whatever merge method your repo allows (`--merge`, `--squash` or `--rebase`).
 
 ## Why two models
 
-Claude wrote the code, so it shares its own blind spots. Codex is a different model family that reads the diff cold. In practice it catches things like off-by-one date boundaries, a filter applied after an aggregate instead of before, missing escaping in a template, or a cache key that ignores a parameter. Codex is the reviewer, not the author: it changes nothing, and Claude stays responsible for deciding what's real.
+Claude wrote the code, so it shares its own blind spots. Codex is a different model family that reads the diff cold. In practice it catches things like off-by-one date boundaries, a filter applied after an aggregate instead of before, missing escaping in a template, or a cache key that ignores a parameter. Codex is the reviewer, not the author: the review profile runs it read-only, and Claude stays responsible for deciding what's real.
 
 Be clear about what's enforced. GitHub enforces the CI check. The Codex review is a practice: Claude follows it because your instructions say so, and the PR's review table is the record. Nothing on GitHub checks that it happened.
 

@@ -52,7 +52,7 @@ What's enforced and what isn't: GitHub enforces the CI check. The Codex review i
 
 | If you want to… | Read |
 | --- | --- |
-| Set everything up by pasting one prompt into Claude Code | [`PROMPT.md`](PROMPT.md) |
+| Set everything up by pasting prompts into Claude Code: Prompt 1 once per machine, then Prompt 2 once per project | [`PROMPT.md`](PROMPT.md) |
 | Install the tools by hand | [`docs/01-setup.md`](docs/01-setup.md) |
 | Understand the review loop and why it's shaped this way | [`docs/02-the-loop.md`](docs/02-the-loop.md) |
 | Know which plugins and skills (Superpowers etc.) to use and when | [`docs/03-plugins-and-skills.md`](docs/03-plugins-and-skills.md) |
@@ -63,7 +63,7 @@ What's enforced and what isn't: GitHub enforces the CI check. The Codex review i
 ## What's in the repo
 
 ```
-PROMPT.md                         one-shot bootstrap prompt for Claude Code
+PROMPT.md                         bootstrap prompts: once per machine, once per project
 docs/                             the guide
 templates/
   CLAUDE.md                       global instructions (~/.claude/CLAUDE.md)
@@ -82,7 +82,7 @@ skills/
 - A Claude subscription (Pro or Max) or API access, for Claude Code (the desktop app or the terminal `claude` command)
 - A ChatGPT plan that includes Codex, for the Codex CLI. The guide assumes you sign in with ChatGPT; an OpenAI API key also works but is billed per token
 - A GitHub account, `git`, and the `gh` CLI
-- Node.js and npm if you install the CLIs with npm (Node 18 or newer is a safe choice)
+- Node.js and npm if you install the CLIs with npm. The Claude Code npm package needs Node 22 or newer; the desktop app or Anthropic's native installer needs no Node
 - Python 3.9+ for the ledger validator
 
 ## A note on cost

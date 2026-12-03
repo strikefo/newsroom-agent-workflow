@@ -19,24 +19,26 @@ This repo runs the same kind of workflow on itself: [`.github/workflows/test.yml
 
 You need admin rights on the repository. Let the workflow run once first (open a PR or push) so GitHub knows the check name.
 
-**Look before you change anything.** If `main` already has protection or rulesets, the command below would replace them:
+**First, look at what's already there** (these two only read; replace `OWNER/REPO`):
 
 ```bash
 gh api repos/OWNER/REPO/branches/main/protection
 ```
 
 ```bash
-gh api repos/OWNER/REPO/rulesets
+gh api --paginate repos/OWNER/REPO/rules/branches/main
 ```
 
-A "Branch not protected" error from the first, and `[]` from the second, mean there's nothing to keep. Then, for an **unprotected** branch only (replace `OWNER/REPO`):
+The first shows classic branch protection ("Branch not protected" means none). The second shows ruleset rules that apply to `main` (`[]` means none). Rulesets apply alongside classic protection; the command below doesn't touch them.
+
+**Then, only if `main` has no classic protection yet**, set it. This `PUT` *replaces* any existing classic protection on `main`, so don't run it on a branch that already has some:
 
 ```bash
 gh api -X PUT repos/OWNER/REPO/branches/main/protection --input - <<'JSON'
 {
   "required_status_checks": { "strict": true, "contexts": ["verify"] },
   "enforce_admins": true,
-  "required_pull_request_reviews": null,
+  "required_pull_request_reviews": { "required_approving_review_count": 0 },
   "restrictions": null
 }
 JSON
@@ -44,7 +46,7 @@ JSON
 
 - `"strict": true` means the branch must be up to date with `main` before merging.
 - `enforce_admins: true` means admins can't bypass it either. That's the point: the agent works under your account.
-- `required_pull_request_reviews: null` means no human approval is *required* by GitHub. If your newsroom wants that, set it here (and remember the PR author can't approve their own PR).
+- `required_pull_request_reviews` with a count of `0` means every change must arrive through a pull request, but no approving review is required, so a solo developer can still merge. Raise the count if your newsroom wants a second person to approve (the PR author can't approve their own PR). Setting it to `null` instead would let a commit with a passing check be pushed straight to `main`.
 - If `main` is already protected, don't paste this. Edit the existing protection in the repository's **Settings → Branches** (or **Rules**) page, adding the `verify` check and leaving the rest alone.
 - Whether you can protect a branch depends on your GitHub plan and whether the repo is public or private. After setting it up, confirm it actually applies: run the first command above again, or open a test PR and check that the merge button waits for `verify`.
 - Changing protection is a high-risk action. Claude should show you the command and wait.
@@ -77,4 +79,4 @@ If a required check is stuck, stop and look at why. If your repo uses a merge qu
 
 ## If you use the desktop app
 
-The Claude desktop app can watch a PR for you. When you turn on Auto-fix for a PR, Claude is woken on CI failures, merge conflicts and review comments, and may push fixes to the branch. It's opt-in per PR, and your branch protection still decides what can merge.
+The Claude desktop app can watch a PR for you. When you turn on Auto-fix for a PR, Claude is woken on CI failures, merge conflicts and review comments, and may push fixes to the branch. It's opt-in per PR, and your branch protection still decides what can merge. For this workflow, leave GitHub auto-merge and the app's "merge when ready" option off: a pushed fix would otherwise merge before Codex has re-reviewed it. Re-review any commit a watch pushes, then merge with the reviewed SHA yourself.

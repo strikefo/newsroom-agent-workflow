@@ -87,8 +87,11 @@ keep every existing project rule.
    templates/github/workflows/verify.yml so it runs this project's real
    tests using fixtures, with no secrets or live services. For a project
    that publishes claims, copy the ledger CSVs into reporting/ and the
-   validator into scripts/ so CI can run it; otherwise delete the ledger
-   step. Check no existing workflow already has a job named "verify".
+   validator into scripts/ so CI can run it. Remove the placeholder rows;
+   if I have a real claim and source to start with, ask me for them,
+   otherwise leave the ledger step in place and tell me it will fail until
+   the first real claim is entered. For a project that doesn't publish
+   claims, delete the ledger step. Check no existing workflow already has a job named "verify".
    Add .github/pull_request_template.md from the template.
 
 4. Run the tests locally and make sure they pass. If there are no tests,

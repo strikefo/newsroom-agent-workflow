@@ -44,7 +44,7 @@ The skill in [`skills/`](../skills/verifying-investigative-claims). It gives Cla
 | `/simplify` | Cleanup pass for reuse and simplicity, not bugs. |
 | `/security-review` | Security pass on the pending changes. Run it on anything touching auth, uploads, subscriber data or public endpoints. |
 | `/fewer-permission-prompts` | After a week of use, proposes allow rules for read-only commands you keep approving and adds them to the project's `.claude/settings.json`. Read the list before accepting. |
-| `/ship`, `/steward` | In recent versions: `/ship` commits, pushes, opens a PR and watches it; `/steward` watches an existing PR and handles CI failures, conflicts and comments. Both watch for a limited time (up to 7 days) and never merge for you. Behaviour differs between the terminal and the desktop app, and older versions don't have them, so check your `/` menu. |
+| `/ship`, `/steward` | In recent versions: `/ship` commits, pushes, opens a PR and watches it; `/steward` watches an existing PR and handles CI failures, conflicts and comments. Both watch for a limited time (up to 7 days) and aren't told to merge, but a fix they push can trigger a merge if auto-merge is on. Leave auto-merge off, re-review anything they push, and merge with the reviewed SHA yourself. Behaviour differs between the terminal and the desktop app, and older versions don't have them, so check your `/` menu. |
 | `/plugin` | Browse, install and manage plugins. |
 | `/model` | Switch model mid-session for a hard problem. |
 

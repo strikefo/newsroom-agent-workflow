@@ -3,6 +3,7 @@
 
 import csv
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -347,6 +348,69 @@ class LedgerValidatorTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         result = self.run_validator([{**row, "notes": ""}])
         self.assertEqual(result.returncode, 1)
+
+    def test_rejects_bad_timezone_offset(self):
+        result = self.run_validator([self.approved_row(reviewed_at="2026-12-02T15:00:00+01:99")])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("reviewed_at must be an ISO-8601", result.stdout)
+        result = self.run_validator([self.approved_row(reviewed_at="2026-12-02T15:00:00-05:00")])
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_rejects_unterminated_quote(self):
+        claims = ",".join(FIELDS) + "\n" + ",".join(
+            f'"{v}"' for v in self.approved_row().values()
+        )[:-1] + "\n"
+        sources = ",".join(SOURCE_FIELDS) + "\n" + ",".join(self.source_row().values()) + "\n"
+        result = self.run_raw(claims, sources)
+        self.assertEqual(result.returncode, 1, result.stdout)
+
+    def test_reports_file_line_after_blank_rows(self):
+        bad = self.approved_row(claim_type="opinion")
+        claims = ",".join(FIELDS) + "\n\n" + ",".join(f'"{v}"' for v in bad.values()) + "\n"
+        sources = ",".join(SOURCE_FIELDS) + "\n" + ",".join(self.source_row().values()) + "\n"
+        result = self.run_raw(claims, sources)
+        self.assertEqual(json.loads(result.stdout)["errors"][0]["row"], 3)
+
+    def test_rejects_parent_source_cycles(self):
+        fields = SOURCE_FIELDS + ["parent_source_id"]
+        claims = ",".join(FIELDS) + "\n" + ",".join(
+            f'"{v}"' for v in self.approved_row().values()
+        ) + "\n"
+        self_ref = ",".join(fields) + "\n" + ",".join([*self.source_row().values(), "S-001"]) + "\n"
+        result = self.run_raw(claims, self_ref)
+        self.assertIn("parent_source_id cycle", result.stdout)
+        two = ",".join(fields) + "\n" + ",".join([*self.source_row().values(), "S-002"]) + "\n" + ",".join(
+            [*self.source_row(source_id="S-002").values(), "S-001"]) + "\n"
+        result = self.run_raw(claims, two)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("S-001 -> S-002 -> S-001", result.stdout)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read mode-000 files")
+    def test_check_files_reports_unreadable_copy(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            base = Path(temp_dir)
+            (base / "sources").mkdir()
+            (base / "sources" / "b.pdf").write_bytes(b"x")
+            (base / "sources" / "b.pdf").chmod(0)
+            claims = base / "claims.csv"
+            sources = base / "sources.csv"
+            with claims.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=FIELDS)
+                writer.writeheader()
+                writer.writerow(self.approved_row())
+            with sources.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=SOURCE_FIELDS)
+                writer.writeheader()
+                writer.writerow(self.source_row(stored_copy="sources/b.pdf"))
+            result = subprocess.run(
+                ["python3", str(SCRIPT), str(claims), "--sources", str(sources),
+                 "--check-files", "--json"],
+                check=False, capture_output=True, text=True,
+            )
+            (base / "sources" / "b.pdf").chmod(0o600)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertIn("unreadable", json.dumps(payload))
 
     def test_check_files_rehashes_stored_copies(self):
         with tempfile.TemporaryDirectory() as temp_dir:

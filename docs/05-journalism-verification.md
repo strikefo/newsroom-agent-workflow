@@ -35,6 +35,12 @@ What it can't do:
 - Weigh open issues. It doesn't read `issues-log.csv`.
 - Check your public export. Test the export itself: only claims that are both `publishable` and `approved`, with the approved wording, should appear.
 
+CI only sees what's in the repository, and retained source files often shouldn't be there. So add a pre-publication step that runs on a machine allowed to read the retained copies, and make publishing stop if it fails:
+
+```bash
+python3 scripts/validate_claim_ledger.py reporting/claim-ledger.csv --sources reporting/source-ledger.csv --check-files /path/to/retained-sources
+```
+
 ## Rules that go in every newsroom repo's AGENTS.md
 
 These come from building real newsroom tools with this loop. The [`AGENTS.md` template](../templates/AGENTS.md) has them ready to adapt.
