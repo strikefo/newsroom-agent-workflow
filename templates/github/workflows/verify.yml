@@ -1,7 +1,9 @@
 # Minimal CI gate. Copy to .github/workflows/verify.yml and adapt the
-# setup/test steps to your stack. Keep it offline: no secrets, no network
-# calls to live services, no live config. Real API behaviour is covered by
-# fixtures saved from real responses (see docs/05-journalism-verification.md).
+# setup/test steps to your stack. The workflow is named "Verify"; the job,
+# and so the check you require in branch protection, is "verify".
+# Tests use fixtures saved from real responses and need no secrets, live
+# APIs or live config (see docs/05-journalism-verification.md). Installing
+# dependencies still uses the network; that's expected.
 name: Verify
 
 on:
@@ -37,10 +39,11 @@ jobs:
       - name: Run tests
         run: python -m unittest discover tests -v
 
-      # --- Journalism projects: fail the build if the claim ledger is invalid.
-      # Delete this step if the project doesn't publish claims.
+      # --- Journalism projects: fail the build if the claim ledger is invalid
+      # or missing. Commit the validator to scripts/ (copy it from
+      # skills/verifying-investigative-claims/scripts/). Delete this step
+      # entirely if the project doesn't publish claims.
       - name: Validate claim ledger
-        if: hashFiles('reporting/claim-ledger.csv') != ''
         run: |
           python3 scripts/validate_claim_ledger.py \
             reporting/claim-ledger.csv --sources reporting/source-ledger.csv

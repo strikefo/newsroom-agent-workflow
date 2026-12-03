@@ -21,7 +21,7 @@ For any nontrivial reporting project, maintain:
 4. An issues log for conflicts, missing records, ambiguous definitions, OCR uncertainty, methodology changes, and unresolved questions.
 5. A publication audit stating what is approved, blocked, provisional, corrected, or outside scope.
 
-Copy `assets/source-ledger.csv`, `assets/claim-ledger.csv`, and `assets/issues-log.csv` into the project. Read `references/evidence-contract.md` before designing schemas, source inspectors, exports, or review interfaces.
+Copy `assets/source-ledger.csv`, `assets/claim-ledger.csv`, and `assets/issues-log.csv` into the project. Delete their placeholder rows before entering real reporting (an empty claim ledger fails validation until the first real claim is added). For CI, also commit `scripts/validate_claim_ledger.py` into the project so the runner can find it. Read `references/evidence-contract.md` before designing schemas, source inspectors, exports, or review interfaces.
 
 Use the template columns exactly. Give every evidence row a unique `evidence_id` and an existing `source_id`; when an artifact has not been obtained, create a source row with `source_status=missing` instead of using `none` or leaving the linkage blank.
 
@@ -78,15 +78,18 @@ Preserve superseded sources, previous calculations, review decisions, publicatio
 
 ## Validation gate
 
-Run:
+Run from this skill's folder (or point at wherever the script is committed in the project):
 
 ```bash
 python3 scripts/validate_claim_ledger.py \
   path/to/claim-ledger.csv \
-  --sources path/to/source-ledger.csv
+  --sources path/to/source-ledger.csv \
+  --check-files
 ```
 
-The validator checks ledger structure, unique evidence/source IDs, artifact hashes, source references, allowed states, and recorded human approval for publishable claims. It cannot determine truth or replace editorial review.
+The validator checks CSV structure (missing or duplicate columns, ragged rows, encoding), unique evidence/source IDs, SHA-256 format, source and parent-source references, ISO-8601 timestamps, allowed states, and recorded approval for publishable claims. With `--check-files` it reopens each `stored_copy` (relative to the source ledger's folder, or a folder you give) and recomputes its SHA-256; without it, hashes are only checked for format.
+
+It does not determine truth or replace editorial review. Reviewer names and timestamps are self-reported, an approval is not automatically invalidated when the claim wording changes later (re-review by hand after any edit), and `issues-log.csv` is not read: open issues are for the editor to weigh.
 
 Before handoff, report:
 

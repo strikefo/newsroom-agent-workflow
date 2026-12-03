@@ -14,12 +14,13 @@
 
 ## Codex review
 
-Reviewed SHA: `<sha>`  <!-- merge with: gh pr merge --match-head-commit <sha> -->
+Reviewed head SHA: `<sha>`  <!-- merge with: gh pr merge --match-head-commit <sha>; this refuses the merge if the PR head moved after review -->
+Merge commit (fill in after merge): `<sha>`
 
 | Round | Scope | Findings | Disposition |
 | --- | --- | --- | --- |
 | 1 | `--base main` | | |
-| 2 | `--commit <fix sha>` | | |
+| 2 | `--commit <fix sha>` (single fix) or `--base main` (after rebase/several commits) | | |
 
 ## Verification (journalism projects)
 
