@@ -4,4 +4,8 @@
 # ~300-line diff cost 1.4M-1.9M tokens; high effort on the default tier
 # with delta-only (--commit) re-reviews cost ~325k and still found real bugs.
 model_reasoning_effort = "high"
+# Reviews read; they never edit. This makes the commands Codex runs read-only.
+# It does not limit connected tools (MCP servers, plugins) that can write
+# elsewhere; turn those off for reviews if any of yours can.
+sandbox_mode = "read-only"
 service_tier = "default"

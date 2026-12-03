@@ -10,7 +10,7 @@ A set of process skills that make Claude work like a disciplined engineer instea
 | --- | --- | --- |
 | `brainstorming` | Before building anything new | Pins down what the tool is actually for before code exists. Good for "build a FOIA tracker" requests that hide ten decisions. |
 | `writing-plans` / `executing-plans` | Multi-step work with a spec | Turns the brainstorm into a checklist you can approve, then works through it. |
-| `test-driven-development` | Any feature or bug fix | Write the failing test first. For data code, the test *is* the fact check of the calculation. |
+| `test-driven-development` | Any feature or bug fix | Write the failing test first. For data code, the test checks the calculation is coded right; an editor still checks its inputs and meaning. |
 | `systematic-debugging` | Any bug or unexpected output | Find the root cause before changing code. Stops "fixes" that just hide a bad number. |
 | `verification-before-completion` | Before claiming something is done | Run the thing and show the output. No "should work now". |
 | `requesting-code-review` / `receiving-code-review` | Around the Codex loop | How to ask for and weigh review findings, including pushing back on wrong ones. |
@@ -39,24 +39,22 @@ The skill in [`skills/`](../skills/verifying-investigative-claims). It gives Cla
 
 | Command | Use |
 | --- | --- |
-| `/init` | Writes a first `CLAUDE.md` for a repo from its code. Then replace it with the `AGENTS.md` pattern from this repo. |
+| `/init` | Writes a first `CLAUDE.md` for a repo from its code. Move what's useful into `AGENTS.md` (the pattern from this repo) rather than throwing it away. |
 | `/code-review` | Claude's own bug-focused review of the diff. A useful extra pass on high-risk changes; doesn't replace Codex. |
 | `/simplify` | Cleanup pass for reuse and simplicity, not bugs. |
 | `/security-review` | Security pass on the pending changes. Run it on anything touching auth, uploads, subscriber data or public endpoints. |
-| `/fewer-permission-prompts` | After a week of use, proposes an allowlist of safe read-only commands you keep approving. |
-| `/ship` | Commit, push, open the PR, review it, and watch it until merged or closed. Claude won't merge it for you. |
-| `/steward` | Watch an open PR and handle CI failures, conflicts and review comments. |
+| `/fewer-permission-prompts` | After a week of use, proposes allow rules for read-only commands you keep approving and adds them to the project's `.claude/settings.json`. Read the list before accepting. |
+| `/ship`, `/steward` | In recent versions: `/ship` commits, pushes, opens a PR and watches it; `/steward` watches an existing PR and handles CI failures, conflicts and comments. Both watch for a limited time (up to 7 days) and aren't told to merge, but a fix they push can trigger a merge if auto-merge is on. Leave auto-merge off, re-review anything they push, and merge with the reviewed SHA yourself. Behaviour differs between the terminal and the desktop app, and older versions don't have them, so check your `/` menu. |
 | `/plugin` | Browse, install and manage plugins. |
 | `/model` | Switch model mid-session for a hard problem. |
 
 ## Other plugins worth a look
 
-- `frontend-design`: stops dashboards and interactives from looking like a generic template.
-- `code-review` (official): a structured review plugin if you want a second Claude-side pass.
-- `humanizer`: rewrites text to remove AI patterns, for reader-facing copy.
+- `frontend-design` (claude-plugins-official): stops dashboards and interactives from looking like a generic template.
+- `code-review` (claude-plugins-official): a structured review plugin if you want a second Claude-side pass.
 
 ## Memory and project instructions
 
-- `~/.claude/CLAUDE.md`: how you work, everywhere (the loop).
+- `~/.claude/CLAUDE.md`: how you work, everywhere (the loop). Only Claude reads it, which is why each project's `AGENTS.md` spells out its own high-risk list in full.
 - `<repo>/AGENTS.md` + a one-line `CLAUDE.md` containing `@AGENTS.md`: what's true about *this* project. Codex reads `AGENTS.md` and Claude Code reads `CLAUDE.md`, so this way both get the same file.
 - Keep a **Status** section in `AGENTS.md` that records what has been verified against real sources and the gotchas you found. It's the single most useful thing for the next session, human or agent.

@@ -13,8 +13,9 @@ With the global `CLAUDE.md` in place, the loop runs on its own. Your prompts get
 
 ```text
 Add a "last verified" date to each timeline entry from the claim ledger's
-reviewed_at. Entries with no approved claim show "unverified" and are left
-out of the public CSV export. Ship it.
+reviewed_at. Only entries whose claims are both publishable and approved go
+in the public CSV export; the rest show "unverified" on the internal view.
+Add tests with draft, blocked and edited claims. Ship it.
 ```
 
 **Bug that might be a data problem**

@@ -10,7 +10,7 @@ Automation collects, organizes, calculates and validates. **Only a named human a
 
 ## The ledgers
 
-From [`skills/verifying-investigative-claims`](../skills/verifying-investigative-claims). Copy the three CSVs from its `assets/` into your project (for example `reporting/`).
+From [`skills/verifying-investigative-claims`](../skills/verifying-investigative-claims). Copy the three CSVs from its `assets/` into your project (for example `reporting/`) and delete their placeholder rows. For CI, also copy `scripts/validate_claim_ledger.py` into the project's `scripts/`.
 
 | File | One row per | Key fields |
 | --- | --- | --- |
@@ -18,14 +18,28 @@ From [`skills/verifying-investigative-claims`](../skills/verifying-investigative
 | `claim-ledger.csv` | claim-to-evidence link | exact `claim_text`, `claim_type` (`direct`, `derived`, `attributed`, `characterization`), `source_locator`, `transformation`, `reviewer`, `review_status`, `publication_status` |
 | `issues-log.csv` | conflict, gap or open question | what's unresolved and who owns it |
 
-A worked example with one approved claim, one draft calculation and one claim blocked on an outstanding records request is in [`examples/`](../examples). Validate with:
+A worked example with one approved claim, one draft calculation and one claim blocked on an outstanding records request is in [`examples/`](../examples) (see its README). From the guide's folder, validate with:
 
 ```bash
 python3 skills/verifying-investigative-claims/scripts/validate_claim_ledger.py \
   examples/claim-ledger.csv --sources examples/source-ledger.csv
 ```
 
-The validator checks structure, IDs, hashes, links and that every `publishable` claim has a verified-copy source and a recorded human approval. It **cannot tell whether a claim is true**. That's the editor's job, and the ledger makes it fast.
+The validator checks the ledgers are complete and consistent: columns, IDs, links between claims and sources, timestamp format, allowed statuses, and that every `publishable` claim points at a source marked `verified-copy` and has a reviewer, time and `approved` status. Add `--check-files` to have it reopen each retained copy and recompute its SHA-256; without that, it only checks a hash *looks* like one.
+
+What it can't do:
+
+- Tell whether a claim is true. That's the editor's job; the ledger makes it fast.
+- Prove a person really reviewed something. Names and timestamps are typed in.
+- Notice that claim wording changed after approval. Any edit to an approved claim needs a fresh human review; reset its status when you change it.
+- Weigh open issues. It doesn't read `issues-log.csv`.
+- Check your public export. Test the export itself: only claims that are both `publishable` and `approved`, with the approved wording, should appear.
+
+CI only sees what's in the repository, and retained source files often shouldn't be there. So add a pre-publication step that runs on a machine allowed to read the retained copies, and make publishing stop if it fails:
+
+```bash
+python3 scripts/validate_claim_ledger.py reporting/claim-ledger.csv --sources reporting/source-ledger.csv --check-files /path/to/retained-sources
+```
 
 ## Rules that go in every newsroom repo's AGENTS.md
 
@@ -54,6 +68,8 @@ The left column is code review. The right column is editing. Ask Claude for help
 
 ## A verification pass prompt
 
+Run this only where your newsroom allows the draft and sources to be read by the AI provider.
+
 ```text
 Use the verifying-investigative-claims skill. Read draft/story.md and
 reporting/claim-ledger.csv. Break the draft into atomic claims and list
@@ -68,4 +84,4 @@ list of what you could not verify.
 
 ## AI text is not evidence
 
-A model's summary of a document is a pointer to where to look, never the source. Quote the document, not the summary. For reader-facing copy, run `ai-writing-detox` (journalism-core) or `humanizer` and then have a human edit it.
+A model's summary of a document is a pointer to where to look, never the source. Quote the document, not the summary. For reader-facing copy, run `ai-writing-detox` (journalism-core) and then have a human edit it.

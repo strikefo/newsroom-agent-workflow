@@ -25,13 +25,20 @@ Read `README.md` and `docs/<ENGINEERING or DEVELOPER-GUIDE>.md` first.
 - Calculations are code, not hand edits: `<script or notebook path>`. A derived number in the output must be reproducible from the script plus the source.
 - Parsers are tested against **real responses** saved as fixtures in `tests/fixtures/`, with personal data removed. Record in the Status section below which APIs/sources have been verified against real data and what surprised you.
 - Fail closed: missing source, locator or approval means the item is excluded from the public output or shown as unverified, never filled with a guess.
-- Only a named human sets a claim to `publishable`. Agents may set `draft`, `blocked` and `needs-work`.
+- Only a named human sets `review_status=approved` or `publication_status=publishable`. Agents may set `publication_status` to `draft` or `blocked`, and `review_status` to `pending` or `needs-work`.
+- The public export includes only claims that are both `publishable` and `approved`, with the exact approved wording. Test the export with draft, blocked, withdrawn and edited claims.
 - Confidential sources, unpublished drafts and embargoed material never go into review packets, issues, PRs, commit messages or third-party tools.
-- `python3 <path>/validate_claim_ledger.py <claims.csv> --sources <sources.csv>` must pass before a publish step.
+- `python3 scripts/validate_claim_ledger.py reporting/claim-ledger.csv --sources reporting/source-ledger.csv --check-files` must pass before a publish step. The validator is committed in `scripts/` so CI can run it.
 
 ## High-risk changes (ask before merging)
 
-In addition to the global list (auth, payments, secrets, CI, migrations, infra/DNS, destructive data, live email):
+Prepare these with tests and a Codex review, then wait for a human to approve the merge. Exception: a pure data correction (ledger rows or a corrected figure, no code) skips the Codex review, but still needs the validator, a named editor's approval and the editor-approved SHA in the PR. Delete this exception if your newsroom wants Codex on every ledger change. This list is the rule for any agent working here, so it's written out in full:
+
+- Auth and permissions, payments, paywalls and subscriptions, secrets
+- CI workflows and branch protection, database migrations, infrastructure and DNS
+- Destructive or hard-to-reverse data operations, live email sends
+
+Project-specific:
 
 - <Anything that changes what readers see on the live site>
 - <Anything that deletes or rewrites source data or the claim ledger>
@@ -51,4 +58,4 @@ Keep this current; it's how the next session knows what is real.
 - Run locally / demo mode: `<command>`
 - Validate claims: `<command>`
 - Deploy: `<command or runbook link>`
-- Release: `main` is protected. Changes go through a PR and must pass the `Verify` check before merging. Merge with `gh pr merge --match-head-commit <reviewed SHA>`.
+- Release: `main` is protected. Changes go through a PR and must pass the required `verify` check (the `verify` job in the `Verify` workflow) before merging. Merge with `gh pr merge --match-head-commit <reviewed SHA>` using the repo's allowed merge method.
