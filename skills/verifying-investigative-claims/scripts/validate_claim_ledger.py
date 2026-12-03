@@ -33,7 +33,8 @@ PUBLICATION_STATUSES = {"draft", "publishable", "blocked", "withdrawn"}
 REVIEW_STATUSES = {"pending", "approved", "rejected", "needs-work"}
 SOURCE_STATUSES = {"verified-copy", "provisional", "missing", "superseded"}
 SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
-ISO_OFFSET = re.compile(r"(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)$")
+ISO_OFFSET = re.compile(r"(Z|[+-]([01]\d|2[0-3])(:?[0-5]\d)?)$")
+HOUR_OFFSET = re.compile(r"([+-]\d\d)$")
 # Evidence fields a blocked row may leave empty, provided `notes` says why.
 BLOCKED_MAY_OMIT = {"source_locator", "source_excerpt_or_value", "transformation"}
 
@@ -46,8 +47,11 @@ def is_iso8601(value: str) -> bool:
         time_part = value.split("T", 1)[1]
         if ("+" in time_part or "-" in time_part or time_part.endswith("Z")) and not ISO_OFFSET.search(time_part):
             return False
+    normalized = value.replace("Z", "+00:00")
+    if "T" in normalized:
+        normalized = HOUR_OFFSET.sub(r"\1:00", normalized)  # +01 -> +01:00 for older Pythons
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
+        datetime.fromisoformat(normalized)
     except ValueError:
         return False
     return True
@@ -55,6 +59,7 @@ def is_iso8601(value: str) -> bool:
 
 def read_csv(path: Path, required_fields: set[str]) -> tuple[list[dict[str, str]], list[str]]:
     errors: list[str] = []
+    number = 1
     try:
         with path.open(newline="", encoding="utf-8-sig") as handle:
             reader = csv.reader(handle, strict=True)
@@ -87,7 +92,9 @@ def read_csv(path: Path, required_fields: set[str]) -> tuple[list[dict[str, str]
             return rows, errors
     except UnicodeDecodeError as exc:
         return [], [f"{path}: not valid UTF-8 ({exc.reason} at byte {exc.start})"]
-    except (OSError, csv.Error) as exc:
+    except csv.Error as exc:
+        return [], [f"{path}: CSV error in the record starting at line {number}: {exc}"]
+    except OSError as exc:
         return [], [f"{path}: {exc}"]
 
 
@@ -144,6 +151,7 @@ def validate_sources(
         if source_id and source_id not in sources:
             sources[source_id] = row
 
+    checked: set[str] = set()  # sources whose ancestry is known to end at an original
     for source_id, row in sources.items():
         parent = row.get("parent_source_id", "")
         problem = ""
@@ -151,13 +159,17 @@ def validate_sources(
             problem = f"unknown parent_source_id {parent!r}"
         elif parent:
             chain = [source_id]
+            on_path = {source_id}
             current = parent
-            while current:
-                if current in chain:
+            while current and current not in checked:
+                if current in on_path:
                     problem = "parent_source_id cycle: " + " -> ".join([*chain, current])
                     break
                 chain.append(current)
+                on_path.add(current)
                 current = sources.get(current, {}).get("parent_source_id", "")
+            if not problem:
+                checked.update(on_path)
         if problem:
             errors.append({
                 "ledger": "sources", "row": int(row["_line"]), "source_id": source_id,

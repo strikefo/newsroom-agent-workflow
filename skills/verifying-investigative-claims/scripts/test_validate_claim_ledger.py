@@ -353,8 +353,9 @@ class LedgerValidatorTests(unittest.TestCase):
         result = self.run_validator([self.approved_row(reviewed_at="2026-12-02T15:00:00+01:99")])
         self.assertEqual(result.returncode, 1)
         self.assertIn("reviewed_at must be an ISO-8601", result.stdout)
-        result = self.run_validator([self.approved_row(reviewed_at="2026-12-02T15:00:00-05:00")])
-        self.assertEqual(result.returncode, 0, result.stdout)
+        for good in ("2026-12-02T15:00:00-05:00", "2026-12-02T15:00:00+01", "2026-12-02T15:00:00Z"):
+            result = self.run_validator([self.approved_row(reviewed_at=good)])
+            self.assertEqual(result.returncode, 0, good + result.stdout)
 
     def test_rejects_unterminated_quote(self):
         claims = ",".join(FIELDS) + "\n" + ",".join(
@@ -363,6 +364,7 @@ class LedgerValidatorTests(unittest.TestCase):
         sources = ",".join(SOURCE_FIELDS) + "\n" + ",".join(self.source_row().values()) + "\n"
         result = self.run_raw(claims, sources)
         self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("record starting at line 2", result.stdout)
 
     def test_reports_file_line_after_blank_rows(self):
         bad = self.approved_row(claim_type="opinion")
@@ -392,6 +394,11 @@ class LedgerValidatorTests(unittest.TestCase):
             (base / "sources").mkdir()
             (base / "sources" / "b.pdf").write_bytes(b"x")
             (base / "sources" / "b.pdf").chmod(0)
+            try:
+                (base / "sources" / "b.pdf").read_bytes()
+                self.skipTest("file stays readable after chmod(0) on this platform")
+            except PermissionError:
+                pass
             claims = base / "claims.csv"
             sources = base / "sources.csv"
             with claims.open("w", newline="", encoding="utf-8") as handle:

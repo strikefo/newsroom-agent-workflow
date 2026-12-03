@@ -47,7 +47,7 @@ JSON
 - `"strict": true` means the branch must be up to date with `main` before merging.
 - `enforce_admins: true` means admins can't bypass it either. That's the point: the agent works under your account.
 - `required_pull_request_reviews` with a count of `0` means every change must arrive through a pull request, but no approving review is required, so a solo developer can still merge. Raise the count if your newsroom wants a second person to approve (the PR author can't approve their own PR). Setting it to `null` instead would let a commit with a passing check be pushed straight to `main`.
-- If `main` is already protected, don't paste this. Edit the existing protection in the repository's **Settings → Branches** (or **Rules**) page, adding the `verify` check and leaving the rest alone.
+- If `main` is already protected, don't paste this. In the repository's **Settings → Branches** (or **Rules**) page, make sure the rules for `main` require **both** a pull request and the `verify` check, add whichever is missing, and leave the rest alone.
 - Whether you can protect a branch depends on your GitHub plan and whether the repo is public or private. After setting it up, confirm it actually applies: run the first command above again, or open a test PR and check that the merge button waits for `verify`.
 - Changing protection is a high-risk action. Claude should show you the command and wait.
 

@@ -23,7 +23,7 @@ cd ~/newsroom-agent-workflow
 | GitHub CLI | `brew install gh` on macOS, or see cli.github.com | `gh auth login` |
 | Python 3.9+ | Usually preinstalled on macOS and Linux | n/a |
 
-The npm installs need Node.js and npm (Node 22 or newer covers both CLIs). If you only use the desktop app you can skip the `claude` CLI, but you still need the Codex CLI, because Claude runs `codex` as a command to get its review.
+The npm installs need Node.js and npm (Node 22 or newer covers both CLIs). For Claude Code, the native installer is the simpler route; if `claude --version` doesn't work after an npm install, use it instead. If you only use the desktop app you can skip the `claude` CLI, but you still need the Codex CLI, because Claude runs `codex` as a command to get its review.
 
 Check each tool on its own, so one missing tool doesn't hide the rest:
 

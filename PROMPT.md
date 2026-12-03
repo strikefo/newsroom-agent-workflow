@@ -87,10 +87,11 @@ keep every existing project rule.
    templates/github/workflows/verify.yml so it runs this project's real
    tests using fixtures, with no secrets or live services. For a project
    that publishes claims, copy the ledger CSVs into reporting/ and the
-   validator into scripts/ so CI can run it. Remove the placeholder rows;
-   if I have a real claim and source to start with, ask me for them,
-   otherwise leave the ledger step in place and tell me it will fail until
-   the first real claim is entered. For a project that doesn't publish
+   validator into scripts/ so CI can run it. Remove the placeholder rows
+   and leave the headers. Don't ask me to paste real claims or sources
+   into this chat: tell me the ledger step will fail until a first claim
+   that's cleared to be shared with Claude, Codex and this repository is
+   entered. For a project that doesn't publish
    claims, delete the ledger step. Check no existing workflow already has a job named "verify".
    Add .github/pull_request_template.md from the template.
 
@@ -102,9 +103,11 @@ keep every existing project rule.
    global CLAUDE.md, fix real findings, and re-review until clean.
 
 6. Show me the exact `gh` commands to open the PR and, once the workflow
-   has run once, to require the `verify` check on main. If main already
-   has protection or rulesets, show me what's there and change only the
-   required check. Wait for my approval: branch protection is high-risk.
+   has run once, to make main require both a pull request and the
+   `verify` check. If main already has protection or rulesets, show me
+   what's there, add only whichever of those two is missing, and keep
+   everything else. Wait for my approval: branch protection is
+   high-risk.
 ```
 
 ---
